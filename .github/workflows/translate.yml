@@ -250,5 +250,5 @@ jobs:
           {
             echo "Pushed \`$BRANCH\`. [Open a pull request]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1) and squash-merge it, since \`main\` requires signed commits."
             echo
-            git diff --name-only HEAD~1 HEAD | sed 's/^/- `/; s/$/`/'
+            git diff --name-only HEAD~1 HEAD | sed "s/.*/- \`&\`/"
           } >> "$GITHUB_STEP_SUMMARY"
