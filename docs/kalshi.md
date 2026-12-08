@@ -22,7 +22,7 @@ The Kalshi feeds deliver perps, sports, and crypto up/down market data over the 
 | **1** | [Edge Connect](#1-edge-connect-recommended) | Agents and apps that want a simple CLI and decoded JSON over WebSocket | Lowest |
 | **2** | [Native multicast](#2-native-multicast-advanced) | Building your own decoder against the raw wire | Highest |
 
-Before any path: purchase the feeds you need at [doublezero.xyz/edge/subscribe](https://doublezero.xyz/edge/subscribe). By purchasing, you agree to the [DoubleZero Terms of Use](https://doublezero.xyz/terms-protocol) and [Kalshi Terms of Service](https://doublezero.xyz/dz-edge-kalshi-terms).
+Before any path: subscribe to the feeds you need at [doublezero.xyz/edge/subscribe](https://doublezero.xyz/edge/subscribe). By subscribing, you agree to the [DoubleZero Terms of Use](https://doublezero.xyz/terms-protocol) and [Kalshi Terms of Service](https://doublezero.xyz/dz-edge-kalshi-terms).
 
 ---
 
@@ -38,7 +38,7 @@ Short version:
 curl -fsSL https://get.doublezero.xyz/connect | bash
 ```
 
-The installer asks for your secret: a `DZ_…` access token **or** the path to the Solana keypair JSON that owns your access pass / feed purchase.
+The installer asks for your secret: a `DZ_…` access token **or** the path to the Solana keypair JSON that owns your access pass / feed subscription.
 
 If a host `doublezerod` is already running, it and the container’s own daemon both bind UDP port `44880`, so the container’s daemon exits right after starting. The installer offers to stop and disable the host daemon, and does it without asking when `DZ_ASSUME_YES=1` is set. To do it yourself:
 
@@ -70,15 +70,15 @@ Follow the [setup](setup.md) instructions to install and configure the DoubleZer
 sudo apt update && sudo apt install doublezero
 ```
 
-### Buy a feed
+### Subscribe to a feed
 
-With `doublezerod` running, identify the lowest-latency device before purchasing:
+With `doublezerod` running, identify the lowest-latency device before you subscribe:
 
 ```bash
 doublezero latency
 ```
 
-Purchase at [https://doublezero.xyz/edge/subscribe](https://doublezero.xyz/edge/subscribe).
+Subscribe at [https://doublezero.xyz/edge/subscribe](https://doublezero.xyz/edge/subscribe).
 
 ### Configure the firewall
 
@@ -111,7 +111,7 @@ UFW has no `pim` protocol. Outbound PIM is allowed by UFW's default outgoing pol
 
 ### Subscribe
 
-Join every feed you purchased (client v0.35.0 or later):
+Join every feed you subscribed to (client v0.35.0 or later):
 
 ```bash
 doublezero connect multicast
@@ -123,7 +123,7 @@ Or name the feeds by **feed code**, space-separated:
 doublezero connect multicast --subscribe-feed kalshi-perps-tob kalshi-perps-mbp kalshi-sports-tob kalshi-sports-mbp kalshi-updown-tob kalshi-updown-mbp
 ```
 
-Use the feed codes (`kalshi-…`), not the per-metro feed names and not the group codes (`edge-kalshi-…`). Subscribing by group code with `--subscribe` fails on a purchased pass.
+Use the feed codes (`kalshi-…`), not the per-metro feed names and not the group codes (`edge-kalshi-…`). Subscribing by group code with `--subscribe` fails on a subscribed pass.
 
 Expect `✅  User Provisioned`. Wait about 60 seconds, then:
 
@@ -213,7 +213,7 @@ Run: `sudo apt update && sudo apt install doublezero`
 
 ### No datagrams arriving
 
-1. Confirm the feed was purchased at [https://doublezero.xyz/edge/subscribe](https://doublezero.xyz/edge/subscribe). An unpurchased feed delivers no traffic.
+1. Confirm the feed is subscribed at [https://doublezero.xyz/edge/subscribe](https://doublezero.xyz/edge/subscribe). A feed with no active subscription delivers no traffic.
 2. Confirm BGP is up: `doublezero status` should show `BGP Session Up` on the correct DoubleZero network.
 3. Confirm the subscription is active: `doublezero user list --client-ip <your ip>` should list the feed under `groups`.
 4. Confirm the group is joined on the right interface. Multicast arrives on `doublezero1`, not `doublezero0`.
@@ -234,7 +234,7 @@ Any change in the reset count means that publisher restarted or re-seeded the ch
 3. Verify firewall rules are in place (GRE, BGP, PIM, and the feed ports on `doublezero1`)
 4. Check connection status from the same place you connected (container or host) — expect `BGP Session Up` on the correct DoubleZero network
 
-The client IP is auto-discovered from your host's public IP. Verify it matches the IP you used when purchasing the feed.
+The client IP is auto-discovered from your host's public IP. Verify it matches the IP you used when subscribing to the feed.
 
 ---
 
@@ -258,4 +258,4 @@ docker compose up -d --build
 
 Grafana is typically at `http://localhost:3000` on the host. Details and dashboards: the [demo README](https://github.com/malbeclabs/edge-multicast-ref/blob/main/demo/README.md).
 
-This visualizes data you are already receiving. It does not replace feed purchase, subscription, or either connection path above.
+This visualizes data you are already receiving. It does not replace feed subscription or either connection path above.
