@@ -105,7 +105,7 @@ jobs:
               fi ;;
           esac
           if [ "${#args[@]}" -gt 0 ]; then printf '%s\0' "${args[@]}" > "$RUNNER_TEMP/translate-args"; else : > "$RUNNER_TEMP/translate-args"; fi
-          python3 scripts/translate.py --dry-run "${args[@]}" | tee "$RUNNER_TEMP/plan.txt"
+          env -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL python3 scripts/translate.py --dry-run "${args[@]}" | tee "$RUNNER_TEMP/plan.txt"
           if grep -qx 'Nothing to translate.' "$RUNNER_TEMP/plan.txt"; then
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
@@ -120,14 +120,15 @@ jobs:
       # Installed before any credential exists. Regenerate from requirements-translate.in:
       #   uv pip compile requirements-translate.in --python-version 3.12 --python-platform x86_64-unknown-linux-gnu --generate-hashes --no-header -o requirements-translate.txt
       - if: steps.select.outputs.run == 'true'
-        run: pip install --require-hashes -r requirements-translate.txt
+        run: env -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL pip install --require-hashes -r requirements-translate.txt
 
       # One step, so the role's keys and the Anthropic key never reach another step
-      # or GITHUB_ENV. Every step in this job can still mint an OIDC token and
-      # assume the role, so add no unpinned step here. The role's keys are unset
-      # before translate.py starts, so the Python holds only the Anthropic key. The
-      # org's action allowlist excludes aws-actions/configure-aws-credentials; the
-      # runner image's AWS CLI does the assume.
+      # or GITHUB_ENV. id-token: write gives every step in this job the OIDC request
+      # token, so the steps that run repo code or installs drop it, and any step
+      # added here must too. The request token and the role's keys are unset before
+      # translate.py starts, so the Python holds only the Anthropic key. The org's
+      # action allowlist excludes aws-actions/configure-aws-credentials; the runner
+      # image's AWS CLI does the assume.
       - name: Translate
         if: steps.select.outputs.run == 'true'
         env:
@@ -139,6 +140,7 @@ jobs:
           set -euo pipefail
           token=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -er .value)
+          unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL
           echo "::add-mask::$token"
           creds=$(aws sts assume-role-with-web-identity --region us-east-1 \
             --role-arn "$ROLE_ARN" --role-session-name "docs-translate-$GITHUB_RUN_ID" \
