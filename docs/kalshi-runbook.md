@@ -1,5 +1,5 @@
 ---
-description: LLM-oriented runbook — buy a Kalshi feed, install Edge Connect, subscribe, and verify decoded quotes on the WebSocket. Served to the MCP via GitHub raw; not published on the docs site.
+description: LLM-oriented runbook — subscribe to a Kalshi feed, install Edge Connect, join the multicast groups, and verify decoded quotes on the WebSocket. Served to the MCP via GitHub raw; not published on the docs site.
 ---
 
 # Kalshi + Edge Connect — runbook
@@ -25,9 +25,9 @@ description: LLM-oriented runbook — buy a Kalshi feed, install Edge Connect, s
 |------|--------|
 | Linux/amd64 host | Installer target. |
 | Public IP on the host | Must match the IP authorized when the feed / access pass was issued (or the any-IP `0.0.0.0` pass). The connect inside the container detects its own IP. `DZ_CLIENT_IP` only changes the IP the installer's access-pass pre-check uses; it does not help behind NAT. |
-| Access secret (`DZ_SECRET`) | A `DZ_…` token **or** path to the Solana keypair JSON that owns the access pass / feed purchase. |
+| Access secret (`DZ_SECRET`) | A `DZ_…` token **or** path to the Solana keypair JSON that owns the access pass / feed subscription. |
 | Account credits | The identity in `DZ_SECRET` must have available DoubleZero credits. `Insufficient balance` means recharge that account before connect can succeed. |
-| Purchased Kalshi feed | Buy at [doublezero.xyz/edge/subscribe](https://doublezero.xyz/edge/subscribe) before expecting traffic. |
+| Subscribed Kalshi feed | Subscribe at [doublezero.xyz/edge/subscribe](https://doublezero.xyz/edge/subscribe) before expecting traffic. |
 | GRE (IP proto 47) allowed | Cloud SG / firewall. On AWS, disable ENI source/dest check. |
 | UDP `30000`–`59999` inbound on `doublezero1` | Leading digit = class (`3` market, `4` reference, `5` snapshot). Open the full band so new channels do not need another firewall change. |
 
@@ -72,7 +72,7 @@ docker exec doublezero-edge-connect doublezero multicast group get --code edge-k
 
 ### 1. Install Edge Connect
 
-`DZ_SECRET` is the identity that holds your Edge access pass / purchased feed. Set it to either:
+`DZ_SECRET` is the identity that holds your Edge access pass / subscribed feed. Set it to either:
 
 - a **`DZ_…` access token** you were issued, or
 - the **path to a Solana keypair JSON** (the same keypair authorized onchain for this host’s public IP, or for the any-IP `0.0.0.0` pass).
@@ -89,7 +89,7 @@ If you omit `DZ_SECRET`, the installer prompts once. With it set, the install is
 
 What this does: prep host (Docker, `tun`/`ip_gre`, `rmem_max`) → run `doublezero-edge-connect` container (`--network host`) → run `doublezero connect multicast` inside it → serve WS on `:8081` when a **market-data** subscription is active.
 
-Watch the installer for `Access pass OK` and `Joined feed(s): …`. `Joined feed(s)` lists only the purchased feeds joined in the chosen metro with a free seat. Other purchased feeds print `Skipped…`, and a re-run prints `Already joined`. Do not assume Top of Book (`edge-kalshi-perps-tob`) unless it was joined.
+Watch the installer for `Access pass OK` and `Joined feed(s): …`. `Joined feed(s)` lists only the subscribed feeds joined in the chosen metro with a free seat. Other subscribed feeds print `Skipped…`, and a re-run prints `Already joined`. Do not assume Top of Book (`edge-kalshi-perps-tob`) unless it was joined.
 
 A `⚠️` on **Lowest Latency Device** while **Current Device** is another metro is normal when the feed is only served from that metro. Do not pass `--device` to the closer site unless you know the feed is provisioned there — you will get *feed is not provisioned on the access pass* / *is served from that metro*.
 
@@ -97,7 +97,7 @@ A `⚠️` on **Lowest Latency Device** while **Current Device** is another metr
 
 Prefer the feed the installer already joined. If status already shows `S:edge-kalshi-…`, skip this step.
 
-Only if a purchased feed is missing from `doublezero status`, join it. A bare connect joins every purchased feed (client v0.35.0 or later):
+Only if a subscribed feed is missing from `doublezero status`, join it. A bare connect joins every subscribed feed (client v0.35.0 or later):
 
 ```bash
 docker exec doublezero-edge-connect doublezero connect multicast
@@ -115,7 +115,7 @@ docker exec doublezero-edge-connect \
 
 Do not use the per-metro feed **name** (fails with `feed … not found`) or `--subscribe <group code>` (on an Edge seat pass it fails with `A Feed account is required for this EdgeSeat access pass` on the first connect, and with `You are not allowed to execute this action` once the user exists, unless an admin added the group to the pass’s allowlist).
 
-A feed code you have not bought fails with `feed <address> is not provisioned on the access pass`. With no feeds bought at all, a bare connect prints `The AccessPass has no authorized multicast groups; nothing to connect to.`
+A feed code you have not subscribed to fails with `feed <address> is not provisioned on the access pass`. With no feeds subscribed at all, a bare connect prints `The AccessPass has no authorized multicast groups; nothing to connect to.`
 
 ### 3. Verify tunnel + subscription
 
@@ -145,7 +145,7 @@ Check that the reconciler activated the Kalshi receiver. The line is logged **on
 docker logs doublezero-edge-connect 2>&1 | grep -iE 'activating market-data receiver|kalshi'
 ```
 
-Activation can lag the tunnel by one refresh (default 30s). BGP Up + no activation line yet is not a failure — wait, then check again. Still nothing ⇒ group code mismatch or feed not purchased. The WebSocket in steps 4–5 is the final check.
+Activation can lag the tunnel by one refresh (default 30s). BGP Up + no activation line yet is not a failure — wait, then check again. Still nothing ⇒ group code mismatch or feed not subscribed. The WebSocket in steps 4–5 is the final check.
 
 ### 4. Open the WebSocket
 
@@ -186,13 +186,13 @@ Replace the group IP with the row you subscribed.
 
 ## Gotchas
 
-1. **Buy before subscribe.** No purchase ⇒ tunnel can look fine, UDP stays empty.
+1. **Subscribe before join.** No feed subscription ⇒ tunnel can look fine, UDP stays empty.
 2. **Silent non-activation.** A group code missing from the bridge registry ⇒ no receiver, no WS market data, little noise. Diff `doublezero status --json` groups vs the bridge feed registry.
 3. **Host `doublezerod` vs container.** Edge Connect uses host networking and its own daemon. A host-level `doublezerod` holds UDP port `44880`, which the container’s daemon also binds, so the container’s daemon exits right after starting. The installer offers to stop and disable the host daemon (without asking under `DZ_ASSUME_YES=1`).
 4. **WS only with market-data subscription.** Shreds-only (or no market feed) ⇒ no `:8081` service by design.
 5. **Port band.** Firewall must allow `30000:59999` on `doublezero1`, not only GRE. Decapsulated UDP re-enters `INPUT` on the tunnel iface.
 6. **Installer exit 0 ≠ tunnel up.** A failed or pending connect prints `NOT CONNECTED` or `Not connected yet`, and the installer still exits 0. Trust `doublezero status`, not the exit code.
-7. **Feed metro ≠ closest device.** Edge Connect attaches to the metro that serves the purchased feed. Forcing `--device` at the lowest-latency site fails if that metro does not serve the feed. The constraint is the **device**, not where the host sits (a host far from the serving metro can still attach to that device).
+7. **Feed metro ≠ closest device.** Edge Connect attaches to the metro that serves the subscribed feed. Forcing `--device` at the lowest-latency site fails if that metro does not serve the feed. The constraint is the **device**, not where the host sits (a host far from the serving metro can still attach to that device).
 8. **Stale `doublezero1`.** `tunnel already exists`, mixed `169.254.x` addresses, or BGP TCP never establishing to the inner peer → disconnect, delete the iface, connect again. Do not stack a second GRE on a dirty iface.
 9. **Never `docker rm -f` / `docker kill` the bridge.** `SIGKILL` skips the disconnect the entrypoint runs on `docker stop`, orphaning the onchain session and `doublezero1` in the host netns — gotcha 8, self-inflicted. See [Teardown](#teardown).
 
