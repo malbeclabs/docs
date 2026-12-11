@@ -490,6 +490,24 @@ export FEED_KEY=<the feed_key from Step 9>
 
 Fund the key from the faucet with both requests in [Step 2](#step-2-get-devnet-2z-sol-and-ledger-credits). The faucet checks this key's own mainnet balance, so first move the 1000 2Z from `$BUILDER` to `$DZ_ID` on Solana mainnet. Without it both requests answer `403`. The devnet SOL pays the payment's fee, and the ledger credits pay to connect. Then get devnet USDC for `$DZ_ID` from [Circle's faucet](https://faucet.circle.com/), on Solana Devnet.
 
+Accept the Protocol Terms with the key before you buy. The API refuses a purchase from a key that has not accepted the version in effect (`403`, `terms_missing`). Read that version:
+
+```bash
+curl -sS $API/subscribers/terms-documents/protocol-terms/current | tee terms.json | jq -r .text
+```
+
+Then sign an acceptance of it. The `submission_id` is a new UUID:
+
+```bash
+body='{"document_key":"protocol-terms","document_version":"'$(jq -r .version terms.json)'","submission_id":"'$(cat /proc/sys/kernel/random/uuid)'","signed_at":'$(date +%s)'}'
+curl -sS -X POST $API/subscribers/$DZ_ID/terms-acceptances \
+  -H 'content-type: application/json' \
+  -H "x-subscriber-signature: $(solana sign-offchain-message -k $KEY "$body")" \
+  -d "$body"
+```
+
+The answer is the recorded acceptance. Accept again only when a new version takes effect. The key then has 30 days to accept it before the API refuses its purchases.
+
 Buy one seat for one month. The key signs the body, and `submission_id` and `item_id` are new UUIDs:
 
 ```bash
