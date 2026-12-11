@@ -44,10 +44,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          disabled=(
-            # Bot follow-up: needs a write token and ANTHROPIC_API_KEY (malbeclabs/infra#3352)
-            translate.yml
-          )
+          disabled=()
           excluded=()
           for name in "${disabled[@]}"; do excluded+=(! -name "$name"); done
           mapfile -t workflows < <(find .github/workflows -name '*.y*ml' "${excluded[@]}" | sort)

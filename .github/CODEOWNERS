@@ -7,3 +7,8 @@
 /.github/actionlint.yaml @armcconnell @bgm-malbeclabs @nikw9944
 /.github/actionlint.yml @armcconnell @bgm-malbeclabs @nikw9944
 /.github/CODEOWNERS @armcconnell @bgm-malbeclabs @nikw9944
+
+# What the translate workflow runs with the Anthropic key on main
+/requirements-translate.in @armcconnell @bgm-malbeclabs @nikw9944
+/requirements-translate.txt @armcconnell @bgm-malbeclabs @nikw9944
+/scripts/translate.py @armcconnell @bgm-malbeclabs @nikw9944
